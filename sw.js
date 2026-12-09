@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saldo-santri-v3';
+const CACHE_NAME = 'saldo-santri-v4';
 const ASSETS = [
   './',
   './index.html',
