@@ -436,7 +436,7 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
     <!-- 2. PANEL REKAP HARIAN KELAS -->
     <div class="panel" id="p-batch">
       <div class="section-head">
-        <div><h2>Rekap Harian Kelas</h2><p>Input penarikan uang saku serentak.</p></div>
+        <div><h2>Rekap Harian Kelas</h2><p>Input penarikan serentak per kelas.</p></div>
       </div>
       <div class="card">
         <div class="form-group">
@@ -447,10 +447,24 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
           </div>
         </div>
         <div class="form-group">
+          <label>Kategori & Keterangan</label>
+          <div style="display:flex;gap:6px">
+            <select id="batchKat" style="flex:1" onchange="syncBatchDefaultKet()">
+              <option value="Uang Saku">Uang Saku</option>
+              <option value="Laundry">Laundry</option>
+              <option value="Potong Rambut">Potong Rambut</option>
+              <option value="Kesehatan">Kesehatan / Obat</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <input type="text" id="batchKet" style="flex:1.4" value="Uang saku harian" placeholder="Keterangan transaksi...">
+          </div>
+        </div>
+        <div class="form-group">
           <label>Isi nominal serentak (Rp)</label>
           <div style="display:flex;gap:6px">
             <input type="number" id="batchNominal" placeholder="Contoh: 10000">
-            <button class="btn-outline-sm" style="background:var(--green);color:#fff;border:0" onclick="applyBatch()">Terapkan</button>
+            <button type="button" class="btn-outline-sm" style="background:var(--green);color:#fff;border:0;white-space:nowrap" onclick="applyBatch()">Terapkan</button>
+            <button type="button" class="btn-outline-sm" style="color:var(--red);border-color:#f3caca;background:#fff5f5;white-space:nowrap" onclick="resetAllBatch()">Reset</button>
           </div>
         </div>
         <div id="batchRows" style="margin:12px 0"></div>
@@ -1371,16 +1385,45 @@ function updateBatchTotal() {
   if ($("batchCountSantri")) $("batchCountSantri").textContent = count;
 }
 
+function syncBatchDefaultKet() {
+  const kat = $("batchKat").value;
+  const defaults = {
+    "Uang Saku": "Uang saku harian",
+    "Laundry": "Biaya laundry",
+    "Potong Rambut": "Biaya potong rambut",
+    "Kesehatan": "Biaya kesehatan / obat",
+    "Lainnya": "Penarikan serentak"
+  };
+  $("batchKet").value = defaults[kat] || "Penarikan serentak";
+}
+
+function clearBatchRow(btn) {
+  const inp = btn.parentElement.querySelector(".batch-inp");
+  if (inp) {
+    inp.value = "";
+    updateBatchTotal();
+  }
+}
+
+function resetAllBatch() {
+  $("batchNominal").value = "";
+  document.querySelectorAll(".batch-inp").forEach(i => i.value = "");
+  updateBatchTotal();
+}
+
 function renderBatch() {
   const kls = $("batchKelas").value;
   const list = getFilteredSantri().filter(s => String(s.kelas) === String(kls));
   $("batchRows").innerHTML = list.length ? list.map(s => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f4f1">
-      <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f0f4f1">
+      <div style="min-width:0;flex:1">
         <strong style="font-size:12px">${escapeHTML(s.nama)}</strong> <span class="badge-asrama">${escapeHTML(s.asrama || 'Putra')}</span>
         <div style="font-size:10px;color:var(--muted)">NIS ${escapeHTML(s.nis)} · Saldo: ${rp(s.saldo)}</div>
       </div>
-      <input type="number" class="batch-inp" data-nis="${escapeHTML(s.nis)}" placeholder="0" oninput="updateBatchTotal()" style="width:90px;text-align:right;padding:6px;border:1px solid var(--line);border-radius:6px">
+      <div style="display:flex;align-items:center;gap:4px;shrink:0">
+        <input type="number" class="batch-inp" data-nis="${escapeHTML(s.nis)}" placeholder="0" oninput="updateBatchTotal()" style="width:82px;text-align:right;padding:6px;border:1px solid var(--line);border-radius:6px">
+        <button type="button" onclick="clearBatchRow(this)" title="Kosongkan baris ini" style="width:26px;height:28px;border:1px solid #f3caca;background:#fff5f5;color:var(--red);border-radius:6px;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0">✕</button>
+      </div>
     </div>
   `).join("") : `<div class="empty">Tidak ada santri di kelas/asrama ini.</div>`;
   updateBatchTotal();
@@ -1395,12 +1438,14 @@ function applyBatch() {
 async function saveBatch() {
   const tanggal = $("batchTgl").value;
   const kelas = $("batchKelas").value;
+  const kategori = $("batchKat") ? $("batchKat").value : "Uang Saku";
+  const keterangan = ($("batchKet") ? $("batchKet").value.trim() : "") || "Uang saku harian";
   const items = [...document.querySelectorAll(".batch-inp")]
     .map(i => ({ nis: i.dataset.nis, nominal: Number(i.value) }))
     .filter(i => i.nominal > 0);
 
   if (!items.length) return alert("Isi nominal minimal satu santri.");
-  if (!confirm(`Simpan ${items.length} transaksi uang saku untuk Kelas ${kelas}?`)) return;
+  if (!confirm(`Simpan ${items.length} transaksi "${kategori}" (${keterangan}) untuk Kelas ${kelas}?`)) return;
 
   const backupSaldomap = {};
   const tempEntries = {};
@@ -1415,9 +1460,9 @@ async function saveBatch() {
         nama: s.nama,
         asrama: s.asrama || 'Putra',
         tanggal: tanggal,
-        kategori: "Uang Saku",
+        kategori: kategori,
         nominal: Number(it.nominal),
-        keterangan: "Uang saku harian",
+        keterangan: keterangan,
         tipe: "KELUAR"
       };
       tempEntries[s.nis] = entry;
@@ -1433,7 +1478,7 @@ async function saveBatch() {
   switchNav("dashboard");
 
   try {
-    const res = await api("batch_uang_saku", { tanggal, kelas, items, keterangan: "Uang saku harian" });
+    const res = await api("batch_uang_saku", { tanggal, kelas, kategori, keterangan, items });
     if (res && Array.isArray(res.items)) {
       res.items.forEach(saved => { if (tempEntries[saved.nis]) tempEntries[saved.nis].id = saved.id; });
       renderRecentMutasi();
