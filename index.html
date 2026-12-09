@@ -7,6 +7,7 @@
 <title>Bank Al Husna</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
   --green: #143e33;
@@ -282,6 +283,339 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
   padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.18);
   z-index: 9999; display: none; opacity: 0; transition: opacity 0.3s ease;
 }
+
+
+/* FILTER KELAS & MODAL TABS */
+.kelas-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.kelas-bar::-webkit-scrollbar { display: none; }
+.kelas-pill {
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+.kelas-pill.active {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+.santri-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--mint);
+  border: 1px solid #c2ded0;
+  border-radius: 9px;
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  color: var(--green);
+}
+.modal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #f2f5f3;
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+.modal-tab {
+  border: 0;
+  background: transparent;
+  padding: 7px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.modal-tab.active {
+  background: var(--green);
+  color: #fff;
+}
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.excel-drop {
+  border: 2px dashed #b9d5c8;
+  background: #f7fbf9;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+/* SIDEBAR BRAND (HIDDEN ON MOBILE, SHOWN ON DESKTOP) */
+.sidebar-brand {
+  display: none;
+}
+
+/* ==================== DESKTOP DASHBOARD MODE (>= 900px) ==================== */
+@media (min-width: 900px) {
+  body {
+    font-size: 13.5px;
+  }
+
+  /* Sidebar Kiri */
+  .bottom-nav {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: auto;
+    width: 248px;
+    height: 100vh;
+    max-width: none;
+    margin: 0;
+    background: var(--green);
+    border-top: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 20px 14px;
+    gap: 5px;
+    box-shadow: 4px 0 24px rgba(20, 62, 51, 0.08);
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 4px 8px 18px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+  .sidebar-brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: rgba(243, 201, 105, 0.16);
+    border: 1px solid rgba(243, 201, 105, 0.35);
+    color: var(--gold);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .sidebar-brand h2 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+    color: #fff;
+  }
+  .sidebar-brand p {
+    margin: 2px 0 0;
+    font-size: 10.5px;
+    color: #b7cfc4;
+  }
+
+  .nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 11px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #bfd5ca;
+    transition: background 0.15s ease, color 0.15s ease;
+    text-align: left;
+  }
+  .nav-item svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+  .nav-item.active {
+    background: rgba(243, 201, 105, 0.16);
+    color: var(--gold);
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 var(--gold);
+  }
+
+  /* Workspace Kanan (Header + Main) */
+  .header {
+    margin-left: 248px;
+    border-radius: 0;
+    background: #ffffff;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 32px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .header-top {
+    max-width: 1060px;
+    margin: 0 auto;
+  }
+  .brand-icon {
+    display: none;
+  }
+  .brand h1 {
+    font-size: 16px;
+    color: var(--green);
+    font-weight: 800;
+  }
+  .brand p {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .pill {
+    background: var(--mint);
+    color: var(--green) !important;
+    border-color: #c5dfd2;
+    font-weight: 700;
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+  .btn-icon-sync {
+    background: #f4f7f5;
+    border-color: var(--line);
+    color: var(--green);
+    width: 32px;
+    height: 32px;
+  }
+  .btn-icon-sync:hover {
+    background: var(--mint);
+  }
+  .btn-logout {
+    background: #fff5f5;
+    border-color: #f3caca;
+    color: var(--red);
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+  .btn-logout:hover {
+    background: #fee2e2;
+  }
+  .hero {
+    display: none;
+  }
+
+  /* Main Content Area */
+  .content {
+    margin-left: 248px;
+    max-width: none;
+    padding: 24px 32px 48px;
+  }
+  .content > * {
+    max-width: 1060px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* 3 Kartu Statistik Atas */
+  .stats-grid {
+    margin-top: 0;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    padding: 18px 20px;
+    border-radius: 14px;
+  }
+  .stat-label {
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .stat-val {
+    font-size: 21px;
+    margin-top: 8px;
+  }
+
+  /* Banner Role & Filter Yayasan */
+  .role-banner {
+    padding: 10px 16px;
+    font-size: 12.5px;
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+  .asrama-bar {
+    max-width: 420px;
+    margin-left: 0;
+    margin-bottom: 12px;
+  }
+
+  /* Section & Card */
+  .section-head {
+    margin: 22px 0 12px;
+  }
+  .section-head h2 {
+    font-size: 17px;
+  }
+  .section-head p {
+    font-size: 12px;
+  }
+  .card {
+    padding: 20px 22px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* Form & Tabel Lebih Lega di Desktop */
+  .form-group label {
+    font-size: 12px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .btn-submit, .btn-pdf {
+    padding: 11px 16px;
+    font-size: 13px;
+  }
+  table {
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 10px 12px;
+  }
+  th {
+    font-size: 10.5px;
+  }
+  .critical-row {
+    padding: 11px 4px;
+  }
+  .critical-name {
+    font-size: 13.5px;
+  }
+  .critical-val {
+    font-size: 13.5px;
+  }
+
+  /* Form Transaksi Satuan agar proporsional di desktop */
+  #p-transaksi .card {
+    max-width: 680px;
+  }
+
+  /* Toast geser sedikit ke kanan mengikuti workspace */
+  .toast-msg {
+    left: calc(50% + 124px);
+  }
+}
 </style>
 </head>
 <body>
@@ -356,6 +690,184 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
         <div style="display:flex;gap:8px;margin-top:10px">
           <button type="button" class="btn-outline-sm" style="flex:1;padding:10px" onclick="closeEditModal()">Batal</button>
           <button type="submit" class="btn-submit" style="flex:2;margin-top:0">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH SANTRI (MANUAL & EXCEL) -->
+  <div id="addSantriModal" class="modal-backdrop" onclick="if(event.target===this) closeAddSantriModal()">
+    <div class="modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-head">
+        <h3>➕ Tambah Santri Baru</h3>
+        <button type="button" class="modal-close" onclick="closeAddSantriModal()">&times;</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button type="button" id="tabAddManual" class="modal-tab active" onclick="switchAddSantriTab('manual')">Manual (1 Santri)</button>
+        <button type="button" id="tabAddExcel" class="modal-tab" onclick="switchAddSantriTab('excel')">Kolektif (Excel)</button>
+      </div>
+
+      <!-- TAB A: MANUAL -->
+      <form id="addSantriForm" onsubmit="submitAddSantri(event)">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>NIS *</label>
+            <input type="text" id="addNis" required placeholder="Mis: 26010001">
+          </div>
+          <div class="form-group">
+            <label>Kelas *</label>
+            <select id="addKelas" required>
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+              <option value="10">Kelas 10</option>
+              <option value="11">Kelas 11</option>
+              <option value="12">Kelas 12</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap Santri *</label>
+          <input type="text" id="addNama" required placeholder="Nama lengkap santri">
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Kamar</label>
+            <input type="text" id="addKamar" placeholder="Mis: Abu Bakar">
+          </div>
+          <div class="form-group">
+            <label>No. WA Wali</label>
+            <input type="text" id="addWa" placeholder="08xxxxxxxxxx">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>PIN Wali (Default)</label>
+            <input type="text" id="addPinWali" value="221045" placeholder="221045">
+          </div>
+          <div class="form-group">
+            <label>PIN Santri (Default)</label>
+            <input type="text" id="addPinSantri" value="1234" placeholder="1234">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Limit Harian (Rp)</label>
+            <input type="number" id="addLimit" value="0" min="0" placeholder="0 = Bebas">
+          </div>
+          <div class="form-group">
+            <label>Asrama</label>
+            <select id="addAsrama">
+              <option value="Putra">Putra</option>
+              <option value="Putri">Putri</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button type="button" class="btn-outline-sm" style="flex:1;padding:10px" onclick="closeAddSantriModal()">Batal</button>
+          <button type="submit" id="btnSubmitAddSantri" class="btn-submit" style="flex:2;margin-top:0">Simpan Santri</button>
+        </div>
+      </form>
+
+      <!-- TAB B: UPLOAD EXCEL KOLEKTIF -->
+      <div id="panelAddExcel" style="display:none;">
+        <div class="excel-drop">
+          <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:4px;">1. Unduh Template Excel Resmi</div>
+          <p style="margin:0 0 10px;font-size:11px;color:var(--muted);">PIN Wali kosong otomatis <strong>221045</strong> · PIN Santri kosong otomatis <strong>1234</strong>.</p>
+          <button type="button" class="btn-outline-sm" style="background:#fff;border-color:var(--green);color:var(--green);font-weight:700;" onclick="downloadTemplateExcel()">
+            📥 Download Template Excel (.xlsx)
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>2. Pilih File Excel yang Sudah Diisi (.xlsx / .xls)</label>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" style="padding:7px;">
+        </div>
+
+        <div id="excelPreviewBox" style="display:none;margin-bottom:10px;">
+          <div id="excelPreviewInfo" style="background:var(--mint);border:1px solid #c2ded0;color:var(--green);padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:700;margin-bottom:6px;"></div>
+          <div class="table-wrap" style="max-height:160px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+            <table>
+              <thead><tr><th>NIS</th><th>Nama</th><th>Kls</th><th>Asrama</th></tr></thead>
+              <tbody id="excelPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button type="button" class="btn-outline-sm" style="flex:1;padding:10px" onclick="closeAddSantriModal()">Batal</button>
+          <button type="button" id="btnSubmitExcel" class="btn-submit" style="flex:2;margin-top:0" disabled onclick="submitExcelSantri()">Import ke Spreadsheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT SANTRI -->
+  <div id="editSantriModal" class="modal-backdrop" onclick="if(event.target===this) closeEditSantriModal()">
+    <div class="modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-head">
+        <h3>✏️ Edit Data Santri</h3>
+        <button type="button" class="modal-close" onclick="closeEditSantriModal()">&times;</button>
+      </div>
+      <form id="editSantriForm" onsubmit="submitEditSantri(event)">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>NIS (Terkunci)</label>
+            <input type="text" id="editSNis" readonly style="background:#f1f4f2;color:var(--muted);font-weight:700;">
+          </div>
+          <div class="form-group">
+            <label>Kelas *</label>
+            <select id="editSKelas" required>
+              <option value="7">Kelas 7</option>
+              <option value="8">Kelas 8</option>
+              <option value="9">Kelas 9</option>
+              <option value="10">Kelas 10</option>
+              <option value="11">Kelas 11</option>
+              <option value="12">Kelas 12</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap Santri *</label>
+          <input type="text" id="editSNama" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Kamar</label>
+            <input type="text" id="editSKamar">
+          </div>
+          <div class="form-group">
+            <label>No. WA Wali</label>
+            <input type="text" id="editSWa">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>PIN Wali</label>
+            <input type="text" id="editSPinWali" placeholder="221045">
+          </div>
+          <div class="form-group">
+            <label>PIN Santri</label>
+            <input type="text" id="editSPinSantri" placeholder="1234">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Limit Harian (Rp)</label>
+            <input type="number" id="editSLimit" min="0" placeholder="0 = Bebas">
+          </div>
+          <div class="form-group">
+            <label>Asrama</label>
+            <select id="editSAsrama">
+              <option value="Putra">Putra</option>
+              <option value="Putri">Putri</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button type="button" class="btn-outline-sm" style="flex:1;padding:10px" onclick="closeEditSantriModal()">Batal</button>
+          <button type="submit" id="btnSubmitEditSantri" class="btn-submit" style="flex:2;margin-top:0">Simpan Perubahan</button>
         </div>
       </form>
     </div>
@@ -655,23 +1167,36 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
     <!-- 5. PANEL MASTER SANTRI -->
     <div class="panel" id="p-santri">
       <div class="section-head">
-        <div><h2>Data Santri</h2><p>Daftar santri & cek saldo terkini.</p></div>
+        <div><h2>Data Santri</h2><p>Daftar santri per kelas, tambah & edit data.</p></div>
+        <button type="button" class="btn-outline-sm" style="background:var(--green);color:#fff;border:0;font-weight:700;padding:7px 12px;" onclick="openAddSantriModal()">+ Tambah Santri</button>
       </div>
 
       <div class="card">
+        <div class="kelas-bar" id="santriKelasBar"></div>
+        <div class="santri-summary">
+          <span>Menampilkan <strong id="santriCountInfo">0</strong> santri</span>
+          <span>Total Saldo: <strong id="santriSaldoInfo">Rp 0</strong></span>
+        </div>
         <input type="text" id="cariSantri" placeholder="Cari santri / NIS / Kamar..." oninput="renderMaster()" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>NIS</th><th>Nama</th><th>Kls</th><th style="text-align:right">Saldo</th></tr></thead>
-            <tbody id="masterBody"><tr><td colspan="4" class="empty">Memuat data...</td></tr></tbody>
+            <thead><tr><th>NIS</th><th>Nama</th><th>Kls</th><th style="text-align:right">Saldo</th><th style="text-align:right">Aksi</th></tr></thead>
+            <tbody id="masterBody"><tr><td colspan="5" class="empty">Memuat data...</td></tr></tbody>
           </table>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- BOTTOM NAVIGATION -->
+  <!-- BOTTOM NAVIGATION (MOBILE) / LEFT SIDEBAR (DESKTOP) -->
   <nav class="bottom-nav">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon">📚</div>
+      <div>
+        <h2>Bank Al Husna</h2>
+        <p>PPTQ Al Husna Lestari</p>
+      </div>
+    </div>
     <button class="nav-item active" onclick="switchNav('dashboard', this)">
       <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
       <span>Ringkasan</span>
@@ -1714,17 +2239,297 @@ function cetakLaporanPDF() {
   win.document.close();
 }
 
+let santriKelasFilter = 'ALL';
+let excelParsedItems = [];
+
+function setSantriKelasFilter(kls) {
+  santriKelasFilter = kls;
+  renderMaster();
+}
+
 function renderMaster() {
+  const baseList = getFilteredSantri();
+
+  // Render tombol filter kelas cepat
+  const kelasBar = $("santriKelasBar");
+  if (kelasBar) {
+    const defaultClasses = ['7', '8', '9', '10', '11', '12'];
+    const extraClasses = [...new Set(baseList.map(s => String(s.kelas || '').trim()).filter(k => k && !defaultClasses.includes(k)))];
+    const allClasses = ['ALL', ...defaultClasses, ...extraClasses];
+
+    kelasBar.innerHTML = allClasses.map(k => {
+      const cnt = k === 'ALL' ? baseList.length : baseList.filter(s => String(s.kelas) === k).length;
+      const label = k === 'ALL' ? `Semua (${cnt})` : `Kls ${k} (${cnt})`;
+      return `<button type="button" class="kelas-pill ${santriKelasFilter === k ? 'active' : ''}" onclick="setSantriKelasFilter('${escapeHTML(k)}')">${label}</button>`;
+    }).join("");
+  }
+
   const q = ($("cariSantri").value || "").toLowerCase();
-  const list = getFilteredSantri().filter(s => (`${s.nama} ${s.nis} ${s.kamar || ''}`).toLowerCase().includes(q));
+  const list = baseList.filter(s => {
+    const matchKls = santriKelasFilter === 'ALL' || String(s.kelas) === String(santriKelasFilter);
+    const matchQ = (`${s.nama} ${s.nis} ${s.kamar || ''}`).toLowerCase().includes(q);
+    return matchKls && matchQ;
+  });
+
+  if ($("santriCountInfo")) $("santriCountInfo").textContent = list.length;
+  if ($("santriSaldoInfo")) {
+    const tot = list.reduce((a, s) => a + Number(s.saldo || 0), 0);
+    $("santriSaldoInfo").textContent = rp(tot);
+  }
+
   $("masterBody").innerHTML = list.length ? list.map(s => `
     <tr>
       <td><code>${escapeHTML(s.nis)}</code></td>
-      <td><strong>${escapeHTML(s.nama)}</strong> <span class="badge-asrama">${escapeHTML(s.asrama || 'Putra')}</span></td>
+      <td>
+        <strong>${escapeHTML(s.nama)}</strong> <span class="badge-asrama">${escapeHTML(s.asrama || 'Putra')}</span>
+        <div style="font-size:10px;color:var(--muted)">Kamar: ${escapeHTML(s.kamar || '-')}</div>
+      </td>
       <td>${escapeHTML(s.kelas)}</td>
       <td style="text-align:right;font-weight:700;color:${Number(s.saldo)<LIMIT_KRITIS?'var(--red)':'var(--green)'}">${rp(s.saldo)}</td>
+      <td style="text-align:right">
+        <button type="button" class="btn-act" title="Edit data santri" onclick="openEditSantriModal('${escapeHTML(s.nis)}')">✏️</button>
+      </td>
     </tr>
-  `).join("") : `<tr><td colspan="4" class="empty">Santri tidak ditemukan.</td></tr>`;
+  `).join("") : `<tr><td colspan="5" class="empty">Santri tidak ditemukan.</td></tr>`;
+}
+
+// =========================================================================
+// TAMBAH SANTRI (MANUAL & UPLOAD EXCEL) + EDIT SANTRI
+// =========================================================================
+function openAddSantriModal() {
+  $("addSantriForm").reset();
+  $("addPinWali").value = "221045";
+  $("addPinSantri").value = "1234";
+  $("addLimit").value = "0";
+  if (santriKelasFilter !== 'ALL') $("addKelas").value = santriKelasFilter;
+
+  const roleLower = String(adminSession?.role || "").toLowerCase();
+  const asramaSel = $("addAsrama");
+  if (roleLower === "putra" || roleLower === "putri") {
+    asramaSel.value = adminSession.role;
+    asramaSel.disabled = true;
+  } else {
+    asramaSel.disabled = false;
+    asramaSel.value = yayasanSubFilter !== "ALL" ? yayasanSubFilter : "Putra";
+  }
+
+  excelParsedItems = [];
+  $("excelFileInput").value = "";
+  $("excelPreviewBox").style.display = "none";
+  $("btnSubmitExcel").disabled = true;
+
+  switchAddSantriTab('manual');
+  $("addSantriModal").classList.add("open");
+}
+
+function closeAddSantriModal() {
+  $("addSantriModal").classList.remove("open");
+}
+
+function switchAddSantriTab(tab) {
+  const isManual = tab === 'manual';
+  $("tabAddManual").classList.toggle("active", isManual);
+  $("tabAddExcel").classList.toggle("active", !isManual);
+  $("addSantriForm").style.display = isManual ? "block" : "none";
+  $("panelAddExcel").style.display = isManual ? "none" : "block";
+}
+
+async function submitAddSantri(e) {
+  e.preventDefault();
+  const btn = $("btnSubmitAddSantri");
+  const payload = {
+    nis: $("addNis").value.trim(),
+    nama: $("addNama").value.trim(),
+    kelas: $("addKelas").value,
+    kamar: $("addKamar").value.trim() || "-",
+    wa: $("addWa").value.trim(),
+    pin_wali: $("addPinWali").value.trim() || "221045",
+    pin_santri: $("addPinSantri").value.trim() || "1234",
+    limit_harian: Number($("addLimit").value || 0),
+    asrama: $("addAsrama").value
+  };
+
+  if (!payload.nis || !payload.nama) return alert("NIS dan Nama wajib diisi.");
+  if (santri.some(s => String(s.nis) === payload.nis)) {
+    return alert(`NIS ${payload.nis} sudah terdaftar!`);
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan…";
+
+  try {
+    const res = await api("add_santri", payload);
+    if (res && res.santri) {
+      santri.push(res.santri);
+      refreshAllViews();
+    }
+    closeAddSantriModal();
+    toast(`✓ Santri ${payload.nama} berhasil ditambahkan!`);
+  } catch (err) {
+    alert("⚠️ Gagal menambah santri: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Simpan Santri";
+  }
+}
+
+function downloadTemplateExcel() {
+  if (typeof XLSX === 'undefined') return alert("Library Excel belum termuat, pastikan koneksi internet aktif.");
+  const roleLower = String(adminSession?.role || "").toLowerCase();
+  const defaultAsrama = (roleLower === "putra" || roleLower === "putri") ? adminSession.role : "Putra";
+
+  const rows = [
+    ["NIS", "Nama", "Kelas", "Kamar", "No_WA_Wali", "PIN_Wali", "Limit_Harian", "PIN_Santri", "Asrama"],
+    ["26010001", "Ahmad Fauzan", "7", "Abu Bakar", "081234567890", "221045", 15000, "1234", defaultAsrama],
+    ["26010002", "Muhammad Zaki", "7", "Umar", "081298765432", "", 0, "", defaultAsrama]
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:14},{wch:24},{wch:8},{wch:14},{wch:16},{wch:10},{wch:13},{wch:11},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Template_Santri");
+  XLSX.writeFile(wb, "Template_Upload_Santri_AlHusna.xlsx");
+}
+
+function handleExcelUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (typeof XLSX === 'undefined') return alert("Library Excel belum termuat.");
+
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+      const existingNis = new Set(santri.map(s => String(s.nis).trim()));
+      const seenInFile = new Set();
+      const roleLower = String(adminSession?.role || "").toLowerCase();
+      const defaultAsrama = (roleLower === "putra" || roleLower === "putri") ? adminSession.role : "Putra";
+
+      excelParsedItems = [];
+      let skipped = 0;
+
+      rawRows.forEach(r => {
+        const nis = String(r.NIS ?? r.nis ?? "").trim();
+        const nama = String(r.Nama ?? r.nama ?? "").trim();
+        const kelas = String(r.Kelas ?? r.kelas ?? "").trim();
+        if (!nis || !nama || !kelas) { skipped++; return; }
+        if (existingNis.has(nis) || seenInFile.has(nis)) { skipped++; return; }
+        seenInFile.add(nis);
+
+        excelParsedItems.push({
+          nis,
+          nama,
+          kelas,
+          kamar: String(r.Kamar ?? r.kamar ?? "-").trim() || "-",
+          wa: String(r.No_WA_Wali ?? r.WA ?? r.wa ?? "").trim(),
+          pin_wali: String(r.PIN_Wali ?? r.pin_wali ?? "").trim() || "221045",
+          limit_harian: Number(r.Limit_Harian ?? r.limit_harian ?? 0) || 0,
+          pin_santri: String(r.PIN_Santri ?? r.pin_santri ?? "").trim() || "1234",
+          asrama: (roleLower === "putra" || roleLower === "putri")
+            ? adminSession.role
+            : (String(r.Asrama ?? r.asrama ?? defaultAsrama).trim() || defaultAsrama)
+        });
+      });
+
+      $("excelPreviewBox").style.display = "block";
+      $("excelPreviewInfo").textContent = `✓ ${excelParsedItems.length} santri siap diimport` + (skipped > 0 ? ` (${skipped} baris dilewati/NIS sudah ada)` : "");
+      $("excelPreviewBody").innerHTML = excelParsedItems.length
+        ? excelParsedItems.slice(0, 15).map(it => `<tr><td><code>${escapeHTML(it.nis)}</code></td><td>${escapeHTML(it.nama)}</td><td>${escapeHTML(it.kelas)}</td><td>${escapeHTML(it.asrama)}</td></tr>`).join("")
+          + (excelParsedItems.length > 15 ? `<tr><td colspan="4" class="empty">…dan ${excelParsedItems.length - 15} santri lainnya</td></tr>` : "")
+        : `<tr><td colspan="4" class="empty">Tidak ada data baru yang valid untuk diimport.</td></tr>`;
+      $("btnSubmitExcel").disabled = excelParsedItems.length === 0;
+    } catch (err) {
+      alert("Gagal membaca file Excel: " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function submitExcelSantri() {
+  if (!excelParsedItems.length) return;
+  if (!confirm(`Import ${excelParsedItems.length} santri baru ke Google Sheets?`)) return;
+
+  const btn = $("btnSubmitExcel");
+  btn.disabled = true;
+  btn.textContent = "Mengimport data…";
+
+  try {
+    const res = await api("batch_add_santri", { items: excelParsedItems });
+    if (res && Array.isArray(res.items)) {
+      santri.push(...res.items);
+      refreshAllViews();
+    }
+    closeAddSantriModal();
+    toast(`✓ ${res.added || excelParsedItems.length} santri berhasil diimport!`);
+  } catch (err) {
+    alert("⚠️ Gagal import Excel: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Import ke Spreadsheet";
+  }
+}
+
+function openEditSantriModal(nis) {
+  const s = santri.find(x => String(x.nis) === String(nis));
+  if (!s) return alert("Data santri tidak ditemukan.");
+
+  $("editSNis").value = s.nis;
+  $("editSNama").value = s.nama || "";
+  $("editSKelas").value = String(s.kelas || "7");
+  $("editSKamar").value = s.kamar === "-" ? "" : (s.kamar || "");
+  $("editSWa").value = s.wa || "";
+  $("editSPinWali").value = s.pin_wali || "221045";
+  $("editSPinSantri").value = s.pin_santri || "1234";
+  $("editSLimit").value = Number(s.limit_harian || 0);
+
+  const roleLower = String(adminSession?.role || "").toLowerCase();
+  const asramaSel = $("editSAsrama");
+  asramaSel.value = s.asrama || "Putra";
+  asramaSel.disabled = (roleLower === "putra" || roleLower === "putri");
+
+  $("editSantriModal").classList.add("open");
+}
+
+function closeEditSantriModal() {
+  $("editSantriModal").classList.remove("open");
+}
+
+async function submitEditSantri(e) {
+  e.preventDefault();
+  const btn = $("btnSubmitEditSantri");
+  const payload = {
+    nis: $("editSNis").value.trim(),
+    nama: $("editSNama").value.trim(),
+    kelas: $("editSKelas").value,
+    kamar: $("editSKamar").value.trim() || "-",
+    wa: $("editSWa").value.trim(),
+    pin_wali: $("editSPinWali").value.trim() || "221045",
+    pin_santri: $("editSPinSantri").value.trim() || "1234",
+    limit_harian: Number($("editSLimit").value || 0),
+    asrama: $("editSAsrama").value
+  };
+
+  btn.disabled = true;
+  btn.textContent = "Menyimpan…";
+
+  try {
+    const res = await api("edit_santri", payload);
+    const target = santri.find(x => String(x.nis) === payload.nis);
+    if (target && res && res.santri) {
+      Object.assign(target, res.santri);
+      refreshAllViews();
+    }
+    closeEditSantriModal();
+    toast(`✓ Data ${payload.nama} diperbarui!`);
+  } catch (err) {
+    alert("⚠️ Gagal memperbarui santri: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Simpan Perubahan";
+  }
 }
 
 document.addEventListener("click", e => {
