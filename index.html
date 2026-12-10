@@ -936,7 +936,7 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
       <div class="section-head">
         <div>
           <h2>Saldo perlu perhatian</h2>
-          <p>Santri dengan saldo di bawah Rp 20.000.</p>
+          <p id="critSubtitle">Santri dengan saldo di bawah Rp 20.000.</p>
         </div>
         <span class="badge-count" id="critBadge">0 santri</span>
       </div>
@@ -1222,7 +1222,12 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
 
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbwiku-hOfT9_BUWZyTOCW2VlqGp4Rim9QQ8I2BEX_pTO0EXfvh1Y27a8eNYktHRIi15/exec";
-const LIMIT_KRITIS = 20000;
+let LIMIT_KRITIS = 20000;
+let appSettings = {
+  kategori: ["Top-Up", "Uang Saku", "Laundry", "Potong Rambut", "Kesehatan", "Lainnya"],
+  kelas: ["7", "8", "9", "10", "11", "12"],
+  batas_kritis: 20000
+};
 
 let adminSession = null; // { username, password, nama, role }
 let santri = [];
@@ -1417,6 +1422,14 @@ async function loadData(showLoading = false, isLoginAttempt = false) {
 
     santri = res.santri || [];
     mutasi = res.mutasi || [];
+    if (res.pengaturan) {
+      appSettings = {
+        kategori: Array.isArray(res.pengaturan.kategori) && res.pengaturan.kategori.length ? res.pengaturan.kategori : appSettings.kategori,
+        kelas: Array.isArray(res.pengaturan.kelas) && res.pengaturan.kelas.length ? res.pengaturan.kelas : appSettings.kelas,
+        batas_kritis: res.pengaturan.batas_kritis !== undefined ? Number(res.pengaturan.batas_kritis) : 20000
+      };
+    }
+    applyPengaturanUI();
 
     if (isLoginAttempt) applyRoleUI(adminSession);
 
@@ -1432,6 +1445,75 @@ async function loadData(showLoading = false, isLoginAttempt = false) {
     if (showLoading) toast("Gagal menyinkronkan data dengan spreadsheet", true);
     return false;
   }
+}
+
+function formatKelasLabel(k) {
+  const s = String(k || '').trim();
+  return /^\d+$/.test(s) ? `Kelas ${s}` : s;
+}
+
+function applyPengaturanUI() {
+  LIMIT_KRITIS = (!isNaN(Number(appSettings.batas_kritis)) && Number(appSettings.batas_kritis) >= 0)
+    ? Number(appSettings.batas_kritis)
+    : 20000;
+  if ($("critSubtitle")) {
+    $("critSubtitle").textContent = `Santri dengan saldo di bawah ${rp(LIMIT_KRITIS)}.`;
+  }
+
+  const katList = appSettings.kategori || [];
+  const klsList = appSettings.kelas || [];
+
+  // 1. Dropdown Kategori Transaksi Satuan (#trxKat)
+  const trxKatEl = $("trxKat");
+  if (trxKatEl) {
+    const prevTrxKat = trxKatEl.value;
+    trxKatEl.innerHTML = katList.map(k => {
+      const label = k.toLowerCase() === 'top-up' ? `${k} (Setoran Wali Masuk)` : k;
+      return `<option value="${escapeHTML(k)}">${escapeHTML(label)}</option>`;
+    }).join("");
+    if (prevTrxKat && katList.includes(prevTrxKat)) trxKatEl.value = prevTrxKat;
+  }
+
+  // 2. Dropdown Kategori Rekap Harian Kelas (#batchKat - khusus pengeluaran / non Top-Up)
+  const batchKatEl = $("batchKat");
+  if (batchKatEl) {
+    const prevBatchKat = batchKatEl.value;
+    const outCats = katList.filter(k => k.toLowerCase() !== 'top-up');
+    const finalBatchCats = outCats.length ? outCats : katList;
+    batchKatEl.innerHTML = finalBatchCats.map(k => `<option value="${escapeHTML(k)}">${escapeHTML(k)}</option>`).join("");
+    if (prevBatchKat && finalBatchCats.includes(prevBatchKat)) {
+      batchKatEl.value = prevBatchKat;
+    } else {
+      syncBatchDefaultKet();
+    }
+  }
+
+  // 3. Dropdown Kategori Modal Edit Transaksi (#editTrxKat)
+  const editTrxKatEl = $("editTrxKat");
+  if (editTrxKatEl) {
+    const prevEditKat = editTrxKatEl.value;
+    const editCats = [...katList];
+    if (!editCats.some(k => k.toLowerCase() === 'jajan kantin')) editCats.push('Jajan Kantin');
+    editTrxKatEl.innerHTML = editCats.map(k => {
+      const label = k.toLowerCase() === 'top-up' ? `${k} (Setoran Wali Masuk)` : k;
+      return `<option value="${escapeHTML(k)}">${escapeHTML(label)}</option>`;
+    }).join("");
+    if (prevEditKat && editCats.includes(prevEditKat)) editTrxKatEl.value = prevEditKat;
+  }
+
+  // 4. Dropdown Daftar Kelas (#batchKelas, #addKelas, #editSKelas)
+  const kelasOptionsHtml = klsList.map(k => `<option value="${escapeHTML(k)}">${escapeHTML(formatKelasLabel(k))}</option>`).join("");
+  ["batchKelas", "addKelas", "editSKelas"].forEach(elId => {
+    const el = $(elId);
+    if (!el) return;
+    const prevVal = el.value;
+    el.innerHTML = kelasOptionsHtml;
+    if (prevVal && klsList.includes(prevVal)) {
+      el.value = prevVal;
+    } else if (klsList.length) {
+      el.value = klsList[0];
+    }
+  });
 }
 
 function refreshAllViews() {
@@ -1807,7 +1889,15 @@ function openEditModal(id) {
   ).join("");
 
   $("editTrxId").value = trx.id;
-  $("editTrxKat").value = trx.kategori || "Uang Saku";
+  const targetKat = trx.kategori || "Uang Saku";
+  const editKatSel = $("editTrxKat");
+  if (![...editKatSel.options].some(o => o.value === targetKat)) {
+    const opt = document.createElement("option");
+    opt.value = targetKat;
+    opt.textContent = targetKat;
+    editKatSel.appendChild(opt);
+  }
+  editKatSel.value = targetKat;
   $("editTrxNom").value = Number(trx.nominal || 0);
   $("editTrxTgl").value = trx.tanggal || today();
   $("editTrxKet").value = trx.keterangan === "-" ? "" : (trx.keterangan || "");
@@ -1919,7 +2009,7 @@ function syncBatchDefaultKet() {
     "Kesehatan": "Biaya kesehatan / obat",
     "Lainnya": "Penarikan serentak"
   };
-  $("batchKet").value = defaults[kat] || "Penarikan serentak";
+  $("batchKet").value = defaults[kat] || kat || "Penarikan serentak";
 }
 
 function clearBatchRow(btn) {
@@ -2253,13 +2343,13 @@ function renderMaster() {
   // Render tombol filter kelas cepat
   const kelasBar = $("santriKelasBar");
   if (kelasBar) {
-    const defaultClasses = ['7', '8', '9', '10', '11', '12'];
+    const defaultClasses = (appSettings.kelas && appSettings.kelas.length) ? appSettings.kelas : ['7', '8', '9', '10', '11', '12'];
     const extraClasses = [...new Set(baseList.map(s => String(s.kelas || '').trim()).filter(k => k && !defaultClasses.includes(k)))];
     const allClasses = ['ALL', ...defaultClasses, ...extraClasses];
 
     kelasBar.innerHTML = allClasses.map(k => {
       const cnt = k === 'ALL' ? baseList.length : baseList.filter(s => String(s.kelas) === k).length;
-      const label = k === 'ALL' ? `Semua (${cnt})` : `Kls ${k} (${cnt})`;
+      const label = k === 'ALL' ? `Semua (${cnt})` : (/^\d+$/.test(k) ? `Kls ${k} (${cnt})` : `${k} (${cnt})`);
       return `<button type="button" class="kelas-pill ${santriKelasFilter === k ? 'active' : ''}" onclick="setSantriKelasFilter('${escapeHTML(k)}')">${label}</button>`;
     }).join("");
   }
@@ -2378,10 +2468,11 @@ function downloadTemplateExcel() {
   const roleLower = String(adminSession?.role || "").toLowerCase();
   const defaultAsrama = (roleLower === "putra" || roleLower === "putri") ? adminSession.role : "Putra";
 
+  const sampleKelas = (appSettings.kelas && appSettings.kelas[0]) ? appSettings.kelas[0] : "7";
   const rows = [
     ["NIS", "Nama", "Kelas", "Kamar", "No_WA_Wali", "PIN_Wali", "Limit_Harian", "PIN_Santri", "Asrama"],
-    ["26010001", "Ahmad Fauzan", "7", "Abu Bakar", "081234567890", "221045", 15000, "1234", defaultAsrama],
-    ["26010002", "Muhammad Zaki", "7", "Umar", "081298765432", "", 0, "", defaultAsrama]
+    ["26010001", "Ahmad Fauzan", sampleKelas, "Abu Bakar", "081234567890", "221045", 15000, "1234", defaultAsrama],
+    ["26010002", "Muhammad Zaki", sampleKelas, "Umar", "081298765432", "", 0, "", defaultAsrama]
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{wch:14},{wch:24},{wch:8},{wch:14},{wch:16},{wch:10},{wch:13},{wch:11},{wch:10}];
@@ -2478,7 +2569,15 @@ function openEditSantriModal(nis) {
 
   $("editSNis").value = s.nis;
   $("editSNama").value = s.nama || "";
-  $("editSKelas").value = String(s.kelas || "7");
+  const sKelasVal = String(s.kelas || (appSettings.kelas[0] || "7"));
+  const editSKelasEl = $("editSKelas");
+  if (![...editSKelasEl.options].some(o => o.value === sKelasVal)) {
+    const opt = document.createElement("option");
+    opt.value = sKelasVal;
+    opt.textContent = formatKelasLabel(sKelasVal);
+    editSKelasEl.appendChild(opt);
+  }
+  editSKelasEl.value = sKelasVal;
   $("editSKamar").value = s.kamar === "-" ? "" : (s.kamar || "");
   $("editSWa").value = s.wa || "";
   $("editSPinWali").value = s.pin_wali || "221045";
